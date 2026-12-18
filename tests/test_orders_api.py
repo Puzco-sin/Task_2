@@ -1,78 +1,14 @@
 import allure
 import pytest
 
-
-@allure.step("Отправить запрос на создание заказа")
-def create_order(api, api_url, ingredients, token=None):
-    headers = {"Authorization": token} if token else {}
-    return api.post(
-        f"{api_url}/api/orders",
-        headers=headers,
-        json={"ingredients": ingredients},
-    )
-
-
-@allure.step("Получить список заказов пользователя")
-def get_user_orders(api, api_url, token=None):
-    headers = {"Authorization": token} if token else {}
-    return api.get(f"{api_url}/api/orders", headers=headers)
-
-
-@allure.step("Проверить ответ на создание заказа")
-def order_creation_matches(response, expected_status, has_ingredients):
-    body = response.json()
-    expected_success = has_ingredients
-    has_order_number = bool(body.get("order", {}).get("number"))
-    return (
-        response.status_code == expected_status
-        and body.get("success") is expected_success
-        and has_order_number is expected_success
-    )
-
-
-@allure.step("Проверить отклонение заказа с неверным хешем ингредиента")
-def invalid_ingredient_hash_is_rejected(response):
-    return (
-        response.status_code == 500
-        and "Internal Server Error" in response.text
-    )
-
-
-@allure.step("Проверить наличие созданного заказа в ленте пользователя")
-def personal_orders_contain_created_order(create_response, orders_response):
-    create_body = (
-        create_response.json()
-        if create_response.status_code == 200
-        else {}
-    )
-    created_order_number = create_body.get("order", {}).get("number")
-    orders_body = orders_response.json()
-    orders = orders_body.get("orders", [])
-    return (
-        create_response.status_code == 200
-        and orders_response.status_code == 200
-        and orders_body.get("success") is True
-        and isinstance(orders, list)
-        and any(
-            order.get("number") == created_order_number
-            for order in orders
-            if isinstance(order, dict)
-        )
-    )
-
-
-@allure.step("Проверить ответ с ошибкой")
-def response_matches_status_and_success(response, status_code, success):
-    return (
-        response.status_code == status_code
-        and response.json().get("success") is success
-    )
-
-
-INGREDIENTS = [
-    "691577430cc94f001a65b85a",
-    "691577430cc94f001a65b85b",
-]
+from tests.api import create_order, get_user_orders
+from tests.data import INGREDIENTS
+from tests.helpers import (
+    invalid_ingredient_hash_is_rejected,
+    order_creation_matches,
+    personal_orders_contain_created_order,
+    response_matches_status_and_success,
+)
 
 
 @allure.suite("Заказы")
